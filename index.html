@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Personal money tracker — manage balance, receivables, and family money." />
+  <meta name="theme-color" content="#0f1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <!-- Open Graph (for sharing / Vercel preview) -->
+  <meta property="og:title"       content="Personal Money Tracker" />
+  <meta property="og:description" content="Track your balance, receivables, and family money." />
+  <meta property="og:type"        content="website" />
+  <!-- Inline favicon — no extra file needed -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%236c63ff'/><text y='.9em' font-size='70' x='10' fill='white'>₹</text></svg>" />
+  <title>Personal Money Tracker</title>
+  <style>
+    /* ─── Reset & Base ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --surface2:  #22263a;
+      --border:    #2e3350;
+      --accent:    #6c63ff;
+      --accent2:   #a78bfa;
+      --green:     #22c55e;
+      --green-bg:  #052e16;
+      --red:       #ef4444;
+      --red-bg:    #2d0a0a;
+      --orange:    #f97316;
+      --orange-bg: #2c1500;
+      --yellow:    #eab308;
+      --yellow-bg: #1f1a00;
+      --blue:      #3b82f6;
+      --blue-bg:   #0c1a3a;
+      --text:      #e2e8f0;
+      --text-muted:#94a3b8;
+      --text-dim:  #64748b;
+      --radius:    12px;
+      --radius-sm: 8px;
+      --shadow:    0 4px 24px rgba(0,0,0,.4);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ─── Scrollbar ─────────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ─── Layout ─────────────────────────────────────────────────────────── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 0;
+      position: sticky; top: 0; z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .header-logo { display: flex; align-items: center; gap: 10px; }
+    .header-logo .logo-icon {
+      width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    .header-logo h1 { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+    .header-logo p { font-size: .75rem; color: var(--text-muted); }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    main { padding: 24px 0 60px; }
+    section { margin-bottom: 32px; }
+    .section-title {
+      font-size: 1.05rem; font-weight: 700; color: var(--text);
+      margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+    }
+    .section-title .icon { font-size: 1.1rem; }
+
+    /* ─── Buttons ────────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border: none; border-radius: var(--radius-sm);
+      font-size: .83rem; font-weight: 600; cursor: pointer;
+      transition: all .2s; white-space: nowrap; text-decoration: none;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary   { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #5b52e6; }
+    .btn-success   { background: var(--green); color: #fff; }
+    .btn-success:hover { background: #16a34a; }
+    .btn-danger    { background: var(--red); color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-warning   { background: var(--orange); color: #fff; }
+    .btn-warning:hover { background: #ea6d0e; }
+    .btn-ghost     { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--border); }
+    .btn-sm        { padding: 5px 10px; font-size: .78rem; }
+    .btn-xs        { padding: 3px 8px; font-size: .73rem; }
+    .btn-icon      { padding: 7px; }
+
+    /* ─── Cards ─────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+
+    /* ─── Dashboard Grid ─────────────────────────────────────────────────── */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .dash-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 22px;
+      position: relative; overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .dash-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .dash-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .dash-card.card-balance::before { background: linear-gradient(90deg,var(--accent),var(--accent2)); }
+    .dash-card.card-owe::before     { background: linear-gradient(90deg,var(--blue),#60a5fa); }
+    .dash-card.card-family::before  { background: linear-gradient(90deg,var(--orange),#fbbf24); }
+    .dash-card.card-savings::before { background: linear-gradient(90deg,var(--green),#86efac); }
+
+    .dash-card .dc-label {
+      font-size: .77rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .06em; color: var(--text-muted); margin-bottom: 8px;
+    }
+    .dash-card .dc-value {
+      font-size: 1.65rem; font-weight: 800; color: var(--text);
+      line-height: 1.2; margin-bottom: 6px;
+    }
+    .dash-card.card-savings .dc-value { color: var(--green); }
+    .dash-card .dc-sub {
+      font-size: .73rem; color: var(--text-dim);
+    }
+    .dash-card .dc-icon {
+      position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+      font-size: 2.4rem; opacity: .08;
+    }
+    .edit-balance-btn {
+      margin-top: 8px; font-size: .73rem; padding: 4px 10px;
+    }
+
+    /* ─── Alerts ─────────────────────────────────────────────────────────── */
+    .alerts-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .alert-item {
+      border-radius: var(--radius-sm); padding: 12px 14px;
+      border-left: 4px solid; font-size: .82rem;
+    }
+    .alert-item.alert-overdue  { background: var(--red-bg);    border-color: var(--red);    color: #fca5a5; }
+    .alert-item.alert-today    { background: var(--yellow-bg);  border-color: var(--yellow); color: #fde047; }
+    .alert-item.alert-upcoming { background: var(--blue-bg);    border-color: var(--blue);   color: #93c5fd; }
+    .alert-item .al-tag        { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; opacity: .8; }
+    .alert-item .al-text       { font-weight: 600; }
+    .no-alerts { color: var(--text-dim); font-size: .85rem; }
+
+    /* ─── Family Money ───────────────────────────────────────────────────── */
+    .family-table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th {
+      text-align: left; padding: 10px 14px;
+      color: var(--text-muted); font-size: .75rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .05em;
+      border-bottom: 1px solid var(--border); background: var(--surface2);
+    }
+    th:first-child { border-radius: var(--radius-sm) 0 0 0; }
+    th:last-child  { border-radius: 0 var(--radius-sm) 0 0; }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+    .tfoot-row td { background: var(--surface2); font-weight: 700; color: var(--accent2); border-top: 2px solid var(--border); }
+    .td-actions { display: flex; gap: 6px; }
+
+    /* ─── Receivables ────────────────────────────────────────────────────── */
+    .recv-controls {
+      display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center;
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 180px; }
+    .search-wrap input {
+      width: 100%; padding: 8px 12px 8px 34px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text); font-size: .85rem;
+    }
+    .search-wrap input:focus { outline: none; border-color: var(--accent); }
+    .search-wrap .search-icon {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      color: var(--text-dim); pointer-events: none; font-size: .9rem;
+    }
+    .filter-select, .sort-select {
+      padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text); font-size: .83rem; cursor: pointer;
+    }
+    .filter-select:focus, .sort-select:focus { outline: none; border-color: var(--accent); }
+    select option { background: var(--surface2); }
+
+    /* Summary pills */
+    .recv-summary {
+      display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .summary-pill {
+      padding: 5px 12px; border-radius: 20px; font-size: .78rem; font-weight: 600;
+    }
+    .pill-pending  { background: var(--blue-bg);   color: #60a5fa; border: 1px solid #1d4ed8; }
+    .pill-paid     { background: var(--green-bg);  color: #4ade80; border: 1px solid #15803d; }
+    .pill-overdue  { background: var(--red-bg);    color: #f87171; border: 1px solid #b91c1c; }
+
+    /* Person group */
+    .person-group { margin-bottom: 20px; }
+    .person-header {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      padding: 10px 16px; cursor: pointer;
+    }
+    .person-header:hover { background: var(--border); }
+    .person-name { font-weight: 700; font-size: .95rem; }
+    .person-total { font-weight: 700; color: var(--accent2); font-size: .95rem; }
+    .person-chevron { color: var(--text-muted); transition: transform .25s; font-size: .85rem; }
+    .person-header.collapsed .person-chevron { transform: rotate(-90deg); }
+    .person-body {
+      border: 1px solid var(--border); border-top: none;
+      border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+      overflow: hidden;
+    }
+    .person-body.hidden { display: none; }
+
+    /* Receivable row */
+    .recv-row {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      transition: background .15s;
+    }
+    .recv-row:last-child { border-bottom: none; }
+    .recv-row:hover { background: rgba(255,255,255,.02); }
+    .recv-row.paid-row { opacity: .6; }
+    .recv-amount { font-weight: 700; font-size: .95rem; min-width: 100px; }
+    .recv-meta   { flex: 1; min-width: 140px; }
+    .recv-note   { font-size: .78rem; color: var(--text-dim); margin-top: 2px; }
+    .recv-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Status badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 20px; font-size: .72rem; font-weight: 700;
+    }
+    .badge-pending  { background: var(--blue-bg);   color: #60a5fa; }
+    .badge-paid     { background: var(--green-bg);  color: #4ade80; }
+    .badge-overdue  { background: var(--red-bg);    color: #f87171; }
+    .badge-today    { background: var(--yellow-bg); color: #fde047; }
+    .badge-upcoming { background: var(--blue-bg);   color: #93c5fd; }
+    .badge-nodate   { background: var(--surface2);  color: var(--text-dim); }
+
+    /* ─── Salary Section ─────────────────────────────────────────────────── */
+    .salary-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .salary-total-box {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 8px 16px; font-size: .85rem; color: var(--text-muted);
+    }
+    .salary-total-box strong { color: var(--accent2); }
+
+    /* ─── Modal ──────────────────────────────────────────────────────────── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+      z-index: 1000; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px; width: 100%; max-width: 480px;
+      box-shadow: var(--shadow); animation: modalIn .2s ease;
+    }
+    @keyframes modalIn { from { opacity:0; transform:translateY(-20px) scale(.97); } }
+    .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; }
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+    /* Form elements */
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: .8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 9px 12px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text); font-size: .88rem;
+      transition: border-color .2s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none; border-color: var(--accent);
+    }
+    .form-group textarea { resize: vertical; min-height: 70px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* ─── Toast ──────────────────────────────────────────────────────────── */
+    .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px 16px; font-size: .83rem;
+      box-shadow: var(--shadow); animation: toastIn .25s ease;
+      min-width: 220px; max-width: 300px; border-left: 4px solid var(--accent);
+    }
+    .toast.toast-success { border-left-color: var(--green); }
+    .toast.toast-error   { border-left-color: var(--red); }
+    @keyframes toastIn { from { opacity:0; transform:translateX(20px); } }
+    @keyframes toastOut { to   { opacity:0; transform:translateX(20px); } }
+
+    /* ─── Responsive ─────────────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .dash-grid { grid-template-columns: 1fr 1fr; }
+      .dash-card .dc-value { font-size: 1.3rem; }
+      .form-row { grid-template-columns: 1fr; }
+      .header-actions { gap: 5px; }
+      .btn { padding: 7px 12px; }
+    }
+    @media (max-width: 380px) {
+      .dash-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ─── Misc helpers ───────────────────────────────────────────────────── */
+    .mt-8  { margin-top: 8px; }
+    .mt-12 { margin-top: 12px; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .text-muted { color: var(--text-muted); }
+    .hidden { display: none !important; }
+    hr.section-divider { border: none; border-top: 1px solid var(--border); margin: 8px 0 16px; }
+    .no-data { color: var(--text-dim); font-size: .85rem; padding: 16px 0; text-align: center; }
+
+    /* Confirm dialog */
+    .confirm-text { color: var(--text-muted); font-size: .88rem; margin-bottom: 4px; }
+    .confirm-highlight { color: var(--red); font-weight: 700; margin-bottom: 16px; display: block; }
+
+    /* ─── Page nav tabs ──────────────────────────────────────────────────── */
+    .nav-tabs {
+      display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 24px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 5px;
+    }
+    .nav-tab {
+      padding: 8px 18px; border-radius: var(--radius-sm); font-size: .85rem;
+      font-weight: 600; cursor: pointer; border: none; background: transparent;
+      color: var(--text-muted); transition: all .2s;
+    }
+    .nav-tab:hover { color: var(--text); background: var(--surface2); }
+    .nav-tab.active { background: var(--accent); color: #fff; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- ───────────── HEADER ───────────── -->
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="header-logo">
+        <div class="logo-icon">₹</div>
+        <div>
+          <h1>Money Tracker</h1>
+          <p>Personal Finance Dashboard</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-sm" onclick="exportBackup()">⬇ Export</button>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+          ⬆ Import
+          <input type="file" accept=".json" style="display:none" onchange="importBackup(event)">
+        </label>
+        <button class="btn btn-danger btn-sm" onclick="confirmReset()">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ───────────── MAIN ───────────── -->
+<main>
+  <div class="container">
+
+    <!-- NAV TABS -->
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showTab('tab-dashboard')">📊 Dashboard</button>
+      <button class="nav-tab" onclick="showTab('tab-receivables')">💰 Receivables</button>
+      <button class="nav-tab" onclick="showTab('tab-family')">👨‍👩‍👧 Family Money</button>
+      <button class="nav-tab" onclick="showTab('tab-salary')">💼 Salary to Dad</button>
+    </div>
+
+    <!-- ══════ TAB: DASHBOARD ══════ -->
+    <div id="tab-dashboard" class="tab-content active">
+
+      <!-- Dashboard Cards -->
+      <div class="dash-grid" id="dashGrid"></div>
+
+      <!-- Alerts -->
+      <section>
+        <div class="section-title"><span class="icon">🔔</span> Payment Alerts</div>
+        <div class="card">
+          <div class="alerts-grid" id="alertsGrid"></div>
+        </div>
+      </section>
+
+      <!-- Summary -->
+      <section>
+        <div class="section-title"><span class="icon">📋</span> Summary</div>
+        <div class="card" id="summaryCard"></div>
+      </section>
+
+    </div>
+
+    <!-- ══════ TAB: RECEIVABLES ══════ -->
+    <div id="tab-receivables" class="tab-content">
+
+      <div class="flex-between" style="margin-bottom:16px">
+        <div class="section-title" style="margin-bottom:0"><span class="icon">💰</span> Money Others Should Give Me</div>
+        <button class="btn btn-primary btn-sm" onclick="openAddReceivable()">+ Add Entry</button>
+      </div>
+
+      <!-- Summary pills -->
+      <div class="recv-summary" id="recvSummary"></div>
+
+      <!-- Controls -->
+      <div class="recv-controls">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="recvSearch" placeholder="Search by person…" oninput="renderReceivables()">
+        </div>
+        <select class="filter-select" id="recvFilter" onchange="renderReceivables()">
+          <option value="all">All</option>
+          <option value="pending">Pending</option>
+          <option value="paid">Paid</option>
+          <option value="overdue">Overdue</option>
+          <option value="today">Due Today</option>
+          <option value="upcoming">Upcoming</option>
+          <option value="nodate">No Due Date</option>
+        </select>
+        <select class="sort-select" id="recvSort" onchange="renderReceivables()">
+          <option value="smart">Smart (Overdue first)</option>
+          <option value="date-asc">Date ↑</option>
+          <option value="date-desc">Date ↓</option>
+          <option value="amount-desc">Amount ↓</option>
+          <option value="amount-asc">Amount ↑</option>
+          <option value="name">Person Name</option>
+          <option value="status">Status</option>
+        </select>
+      </div>
+
+      <!-- Receivables list -->
+      <div id="receivablesList"></div>
+
+    </div>
+
+    <!-- ══════ TAB: FAMILY MONEY ══════ -->
+    <div id="tab-family" class="tab-content">
+
+      <div class="section-title"><span class="icon">👨‍👩‍👧</span> Family Money With Me</div>
+      <p style="font-size:.82rem;color:var(--text-muted);margin-bottom:16px">
+        Money that belongs to family members but is physically with you.
+      </p>
+
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:14px">
+          <div style="font-size:.85rem;color:var(--text-muted)">Total family money: <strong id="familyTotalDisplay" style="color:var(--orange)">—</strong></div>
+          <button class="btn btn-primary btn-sm" onclick="openAddFamily()">+ Add Person</button>
+        </div>
+        <div class="family-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Person</th>
+                <th>Amount</th>
+                <th>Note</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="familyTableBody"></tbody>
+            <tfoot>
+              <tr class="tfoot-row">
+                <td><strong>Total</strong></td>
+                <td id="familyTableTotal">—</td>
+                <td></td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════ TAB: SALARY ══════ -->
+    <div id="tab-salary" class="tab-content">
+
+      <div class="section-title"><span class="icon">💼</span> Salary Givings to Dad</div>
+      <p style="font-size:.82rem;color:var(--text-muted);margin-bottom:16px">
+        Historical record only. These amounts are already accounted for in Current Balance.
+      </p>
+
+      <div class="salary-header">
+        <div class="salary-total-box">Total Given: <strong id="salaryTotalDisplay">—</strong></div>
+        <button class="btn btn-primary btn-sm" onclick="openAddSalary()">+ Add Entry</button>
+      </div>
+
+      <div class="card">
+        <div class="family-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Month / Label</th>
+                <th>Amount</th>
+                <th>Note</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="salaryTableBody"></tbody>
+            <tfoot>
+              <tr class="tfoot-row">
+                <td><strong>Total</strong></td>
+                <td id="salaryTableTotal">—</td>
+                <td></td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- /container -->
+</main>
+
+<!-- ───────────── TOAST CONTAINER ───────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     MODALS
+═══════════════════════════════════════════════════════════════════ -->
+
+<!-- Edit Balance Modal -->
+<div class="modal-overlay" id="modalBalance">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Current Balance</div>
+    <div class="form-group">
+      <label>Current Balance (₹)</label>
+      <input type="number" id="inputBalance" placeholder="e.g. 546000" min="0" />
+    </div>
+    <p style="font-size:.78rem;color:var(--text-dim);margin-top:-8px">
+      ⚠ This must be updated manually. Payment actions will never change this value.
+    </p>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalBalance')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveBalance()">Save Balance</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Receivable Modal -->
+<div class="modal-overlay" id="modalReceivable">
+  <div class="modal">
+    <div class="modal-title" id="modalRecvTitle">➕ Add Receivable</div>
+    <input type="hidden" id="recvEditId" />
+    <div class="form-group">
+      <label>Person Name *</label>
+      <input type="text" id="recvPerson" placeholder="e.g. Seenu Bro" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Amount (₹) *</label>
+        <input type="number" id="recvAmount" placeholder="e.g. 10000" min="1" />
+      </div>
+      <div class="form-group">
+        <label>Due Date (optional)</label>
+        <input type="date" id="recvDueDate" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <textarea id="recvNote" placeholder="Any additional details…"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalReceivable')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveReceivable()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Family Modal -->
+<div class="modal-overlay" id="modalFamily">
+  <div class="modal">
+    <div class="modal-title" id="modalFamilyTitle">➕ Add Family Money</div>
+    <input type="hidden" id="familyEditId" />
+    <div class="form-group">
+      <label>Person Name *</label>
+      <input type="text" id="familyPerson" placeholder="e.g. Dad" />
+    </div>
+    <div class="form-group">
+      <label>Amount (₹) *</label>
+      <input type="number" id="familyAmount" placeholder="e.g. 50000" min="1" />
+    </div>
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <input type="text" id="familyNote" placeholder="Optional note" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalFamily')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveFamily()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Salary Modal -->
+<div class="modal-overlay" id="modalSalary">
+  <div class="modal">
+    <div class="modal-title" id="modalSalaryTitle">➕ Add Salary Entry</div>
+    <input type="hidden" id="salaryEditId" />
+    <div class="form-group">
+      <label>Month / Label *</label>
+      <input type="text" id="salaryMonth" placeholder="e.g. September" />
+    </div>
+    <div class="form-group">
+      <label>Amount (₹) *</label>
+      <input type="number" id="salaryAmount" placeholder="e.g. 20000" min="1" />
+    </div>
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <input type="text" id="salaryNote" placeholder="Optional note" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalSalary')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSalary()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="modalConfirm">
+  <div class="modal">
+    <div class="modal-title" id="confirmTitle">⚠️ Confirm</div>
+    <p class="confirm-text" id="confirmText"></p>
+    <span class="confirm-highlight" id="confirmHighlight"></span>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalConfirm')">Cancel</button>
+      <button class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ─────────────────────────────────────────────────────────────────────
+   DEFAULT DATA
+───────────────────────────────────────────────────────────────────── */
+const DEFAULT_BALANCE = 546000;
+
+const DEFAULT_FAMILY = [
+  { id: 'f1', person: 'Annaya', amount: 110000, note: '' },
+  { id: 'f2', person: 'Dad',    amount: 509000, note: '' },
+  { id: 'f3', person: 'Bende',  amount:   6000, note: '' },
+];
+
+const DEFAULT_RECEIVABLES = [
+  // Seenu Bro
+  { id:'r1',  person:'Seenu Bro',       amount:  33000, dueDate:'2026-09-13', note:'', paid:false },
+  { id:'r2',  person:'Seenu Bro',       amount:  55500, dueDate:'2026-09-15', note:'', paid:false },
+  { id:'r3',  person:'Seenu Bro',       amount:  58500, dueDate:'2026-09-18', note:'', paid:false },
+  { id:'r4',  person:'Seenu Bro',       amount: 115000, dueDate:'2026-09-19', note:'', paid:false },
+  { id:'r5',  person:'Seenu Bro',       amount:  14000, dueDate:'2026-09-19', note:'', paid:false },
+  { id:'r6',  person:'Seenu Bro',       amount:  93000, dueDate:'2027-01-30', note:'', paid:false },
+  // Shiva
+  { id:'r7',  person:'Shiva',           amount:  48500, dueDate:'2026-09-17', note:'', paid:false },
+  { id:'r8',  person:'Shiva',           amount:   2500, dueDate:'2026-09-17', note:'', paid:false },
+  { id:'r9',  person:'Shiva',           amount:   3500, dueDate:'2026-09-17', note:'', paid:false },
+  // Sathwik LPS — original due Aug 24 2026 (edit in app to change)
+  { id:'r10', person:'Sathwik LPS',     amount:  10000, dueDate:'2026-08-24', note:'', paid:false },
+  { id:'r11', person:'Sathwik LPS',     amount:   2500, dueDate:'2026-08-24', note:'', paid:false },
+  { id:'r12', person:'Sathwik LPS',     amount:   2500, dueDate:'2026-08-24', note:'', paid:false },
+  { id:'r13', person:'Sathwik LPS',     amount:   2500, dueDate:'2026-08-24', note:'', paid:false },
+  // Ashwadh
+  { id:'r14', person:'Ashwadh',         amount:  13000, dueDate:'2026-09-16', note:'', paid:false },
+  // Sathwik SPR
+  { id:'r15', person:'Sathwik SPR',     amount:  11500, dueDate:'', note:'', paid:false },
+  // Izhaan
+  { id:'r16', person:'Izhaan',          amount:  12000, dueDate:'2026-09-15', note:'', paid:false },
+  { id:'r17', person:'Izhaan',          amount:  12000, dueDate:'2026-10-04', note:'', paid:false },
+  // Varun
+  { id:'r18', person:'Varun',           amount:   7200, dueDate:'2026-10-03', note:'', paid:false },
+  { id:'r19', person:'Varun',           amount:   6500, dueDate:'', note:'', paid:false },
+  { id:'r20', person:'Varun',           amount:  10000, dueDate:'', note:'', paid:false },
+  // Small receivables
+  { id:'r21', person:'Madhu',            amount:    750, dueDate:'', note:'', paid:false },
+  { id:'r22', person:'Raghu',            amount:    400, dueDate:'', note:'', paid:false },
+  { id:'r23', person:'Varun',            amount:    250, dueDate:'', note:'', paid:false },
+  { id:'r24', person:'Varun',            amount:    380, dueDate:'', note:'', paid:false },
+  { id:'r25', person:'Arjun',            amount:    250, dueDate:'', note:'', paid:false },
+  { id:'r26', person:'Arjun',            amount:     80, dueDate:'', note:'', paid:false },
+  { id:'r27', person:"Seenu Anna's mom", amount:   4000, dueDate:'', note:'', paid:false },
+  { id:'r28', person:'Sanvith',          amount:    500, dueDate:'', note:'', paid:false },
+  { id:'r29', person:'Pranaya',          amount:    500, dueDate:'', note:'', paid:false },
+];
+
+const DEFAULT_SALARY = [
+  { id:'s1', month:'June',   amount:25000, note:'' },
+  { id:'s2', month:'July',   amount:20000, note:'' },
+  { id:'s3', month:'August', amount:20000, note:'' },
+];
+
+/* ─────────────────────────────────────────────────────────────────────
+   STATE
+───────────────────────────────────────────────────────────────────── */
+let state = {
+  balance: DEFAULT_BALANCE,
+  family: [],
+  receivables: [],
+  salary: [],
+};
+
+/* ─────────────────────────────────────────────────────────────────────
+   UTILS
+───────────────────────────────────────────────────────────────────── */
+function uid() {
+  return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+}
+
+function formatINR(amount) {
+  if (amount === null || amount === undefined || isNaN(amount)) return '₹0';
+  const n = Math.abs(Math.round(amount));
+  const s = n.toString();
+  let result = '';
+  if (s.length <= 3) {
+    result = s;
+  } else {
+    const last3 = s.slice(-3);
+    const rest = s.slice(0, -3);
+    const restFormatted = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    result = restFormatted + ',' + last3;
+  }
+  return (amount < 0 ? '-' : '') + '₹' + result;
+}
+
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getDateStatus(dueDate, paid) {
+  if (paid) return 'paid';
+  if (!dueDate) return 'nodate';
+  const today = todayStr();
+  if (dueDate < today) return 'overdue';
+  if (dueDate === today) return 'today';
+  return 'upcoming';
+}
+
+function formatDateDisplay(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${parseInt(d)} ${months[parseInt(m)-1]} ${y}`;
+}
+
+function cloneDeep(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   LOCALSTORAGE
+───────────────────────────────────────────────────────────────────── */
+const LS_KEY = 'moneyTracker_v2';
+
+function saveData() {
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+}
+
+function loadData() {
+  const raw = localStorage.getItem(LS_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      state.balance     = (typeof parsed.balance === 'number') ? parsed.balance : DEFAULT_BALANCE;
+      state.family      = Array.isArray(parsed.family)      ? parsed.family      : cloneDeep(DEFAULT_FAMILY);
+      state.receivables = Array.isArray(parsed.receivables) ? parsed.receivables : cloneDeep(DEFAULT_RECEIVABLES);
+      state.salary      = Array.isArray(parsed.salary)      ? parsed.salary      : cloneDeep(DEFAULT_SALARY);
+    } catch(e) {
+      initDefaultData();
+    }
+  } else {
+    initDefaultData();
+  }
+}
+
+function initDefaultData() {
+  state.balance     = DEFAULT_BALANCE;
+  state.family      = cloneDeep(DEFAULT_FAMILY);
+  state.receivables = cloneDeep(DEFAULT_RECEIVABLES);
+  state.salary      = cloneDeep(DEFAULT_SALARY);
+  saveData();
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   CALCULATIONS
+───────────────────────────────────────────────────────────────────── */
+function calculateTotals() {
+  const pendingReceivables = state.receivables
+    .filter(r => !r.paid)
+    .reduce((sum, r) => sum + r.amount, 0);
+
+  const paidReceivables = state.receivables
+    .filter(r => r.paid)
+    .reduce((sum, r) => sum + r.amount, 0);
+
+  const familyTotal = state.family.reduce((sum, f) => sum + f.amount, 0);
+
+  const salaryTotal = state.salary.reduce((sum, s) => sum + s.amount, 0);
+
+  // CORE FORMULA — never includes paid receivables, never touches balance automatically
+  const expectedSavings = state.balance + pendingReceivables - familyTotal;
+
+  return { pendingReceivables, paidReceivables, familyTotal, salaryTotal, expectedSavings };
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   RENDER — DASHBOARD
+───────────────────────────────────────────────────────────────────── */
+function renderDashboard() {
+  const t = calculateTotals();
+
+  // Cards
+  document.getElementById('dashGrid').innerHTML = `
+    <div class="dash-card card-balance">
+      <div class="dc-label">Current Balance</div>
+      <div class="dc-value">${formatINR(state.balance)}</div>
+      <div class="dc-sub">Manually updated</div>
+      <button class="btn btn-ghost btn-xs edit-balance-btn" onclick="openEditBalance()">✏ Edit Balance</button>
+      <div class="dc-icon">🏦</div>
+    </div>
+    <div class="dash-card card-owe">
+      <div class="dc-label">Others Owe Me</div>
+      <div class="dc-value">${formatINR(t.pendingReceivables)}</div>
+      <div class="dc-sub">Pending receivables</div>
+      <div class="dc-icon">💸</div>
+    </div>
+    <div class="dash-card card-family">
+      <div class="dc-label">Family Money With Me</div>
+      <div class="dc-value">${formatINR(t.familyTotal)}</div>
+      <div class="dc-sub">Belongs to family</div>
+      <div class="dc-icon">👨‍👩‍👧</div>
+    </div>
+    <div class="dash-card card-savings">
+      <div class="dc-label">Expected Personal Savings</div>
+      <div class="dc-value">${formatINR(t.expectedSavings)}</div>
+      <div class="dc-sub">Balance + Pending − Family</div>
+      <div class="dc-icon">✨</div>
+    </div>
+  `;
+
+  // Alerts
+  renderAlerts();
+
+  // Summary
+  renderSummary(t);
+}
+
+function renderAlerts() {
+  const today = todayStr();
+  const overdue   = [];
+  const dueToday  = [];
+  const upcoming  = [];
+
+  state.receivables.forEach(r => {
+    if (r.paid || !r.dueDate) return;
+    if (r.dueDate < today)    overdue.push(r);
+    else if (r.dueDate === today) dueToday.push(r);
+    else upcoming.push(r);
+  });
+
+  // Group overdue by person
+  const overdueByPerson = groupByPerson(overdue);
+  const todayByPerson   = groupByPerson(dueToday);
+
+  let html = '';
+
+  Object.entries(overdueByPerson).forEach(([person, items]) => {
+    const total = items.reduce((s,i)=>s+i.amount, 0);
+    html += `<div class="alert-item alert-overdue">
+      <div class="al-tag">🔴 Overdue</div>
+      <div class="al-text">${formatINR(total)} from <strong>${esc(person)}</strong> is overdue</div>
+    </div>`;
+  });
+
+  Object.entries(todayByPerson).forEach(([person, items]) => {
+    const total = items.reduce((s,i)=>s+i.amount, 0);
+    html += `<div class="alert-item alert-today">
+      <div class="al-tag">🟡 Due Today</div>
+      <div class="al-text">${formatINR(total)} from <strong>${esc(person)}</strong> due today</div>
+    </div>`;
+  });
+
+  // Show next 3 upcoming
+  const soonItems = upcoming.sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0, 3);
+  soonItems.forEach(r => {
+    html += `<div class="alert-item alert-upcoming">
+      <div class="al-tag">🔵 Upcoming</div>
+      <div class="al-text">${formatINR(r.amount)} from <strong>${esc(r.person)}</strong> due ${formatDateDisplay(r.dueDate)}</div>
+    </div>`;
+  });
+
+  if (!html) {
+    html = '<p class="no-alerts">✅ No overdue or due-today payments. All clear!</p>';
+  }
+
+  document.getElementById('alertsGrid').innerHTML = html;
+}
+
+function renderSummary(t) {
+  document.getElementById('summaryCard').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;">
+      <div>
+        <div style="font-size:.75rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Total Pending</div>
+        <div style="font-size:1.2rem;font-weight:800;color:var(--blue)">${formatINR(t.pendingReceivables)}</div>
+      </div>
+      <div>
+        <div style="font-size:.75rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Total Paid (Received)</div>
+        <div style="font-size:1.2rem;font-weight:800;color:var(--green)">${formatINR(t.paidReceivables)}</div>
+      </div>
+      <div>
+        <div style="font-size:.75rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Family Money</div>
+        <div style="font-size:1.2rem;font-weight:800;color:var(--orange)">${formatINR(t.familyTotal)}</div>
+      </div>
+      <div>
+        <div style="font-size:.75rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Salary Given to Dad</div>
+        <div style="font-size:1.2rem;font-weight:800;color:var(--accent2)">${formatINR(t.salaryTotal)}</div>
+      </div>
+      <div>
+        <div style="font-size:.75rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Expected Personal Savings</div>
+        <div style="font-size:1.2rem;font-weight:800;color:var(--green)">${formatINR(t.expectedSavings)}</div>
+        <div style="font-size:.72rem;color:var(--text-dim);margin-top:2px">${formatINR(state.balance)} + ${formatINR(t.pendingReceivables)} − ${formatINR(t.familyTotal)}</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   RENDER — RECEIVABLES
+───────────────────────────────────────────────────────────────────── */
+function renderReceivables() {
+  const search    = document.getElementById('recvSearch').value.toLowerCase().trim();
+  const filter    = document.getElementById('recvFilter').value;
+  const sortMode  = document.getElementById('recvSort').value;
+  const today     = todayStr();
+
+  // Filter
+  let items = state.receivables.filter(r => {
+    if (search && !r.person.toLowerCase().includes(search)) return false;
+    const ds = getDateStatus(r.dueDate, r.paid);
+    if (filter === 'all')      return true;
+    if (filter === 'pending')  return !r.paid;
+    if (filter === 'paid')     return r.paid;
+    if (filter === 'overdue')  return ds === 'overdue';
+    if (filter === 'today')    return ds === 'today';
+    if (filter === 'upcoming') return ds === 'upcoming';
+    if (filter === 'nodate')   return ds === 'nodate';
+    return true;
+  });
+
+  // Sort
+  const statusOrder = { overdue:0, today:1, upcoming:2, nodate:3, paid:4 };
+  items = items.slice().sort((a, b) => {
+    switch(sortMode) {
+      case 'smart': {
+        const sa = statusOrder[getDateStatus(a.dueDate, a.paid)] ?? 5;
+        const sb = statusOrder[getDateStatus(b.dueDate, b.paid)] ?? 5;
+        if (sa !== sb) return sa - sb;
+        if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+        return b.amount - a.amount;
+      }
+      case 'date-asc':
+        if (!a.dueDate && !b.dueDate) return 0;
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
+        return a.dueDate.localeCompare(b.dueDate);
+      case 'date-desc':
+        if (!a.dueDate && !b.dueDate) return 0;
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
+        return b.dueDate.localeCompare(a.dueDate);
+      case 'amount-desc': return b.amount - a.amount;
+      case 'amount-asc':  return a.amount - b.amount;
+      case 'name':        return a.person.localeCompare(b.person);
+      case 'status': {
+        const sa = statusOrder[getDateStatus(a.dueDate, a.paid)] ?? 5;
+        const sb = statusOrder[getDateStatus(b.dueDate, b.paid)] ?? 5;
+        return sa - sb;
+      }
+      default: return 0;
+    }
+  });
+
+  // Summary pills
+  const allPending = state.receivables.filter(r => !r.paid).reduce((s,r)=>s+r.amount,0);
+  const allPaid    = state.receivables.filter(r =>  r.paid).reduce((s,r)=>s+r.amount,0);
+  const allOverdue = state.receivables.filter(r => getDateStatus(r.dueDate, r.paid) === 'overdue').reduce((s,r)=>s+r.amount,0);
+  document.getElementById('recvSummary').innerHTML = `
+    <span class="summary-pill pill-pending">Pending: ${formatINR(allPending)}</span>
+    <span class="summary-pill pill-paid">Paid: ${formatINR(allPaid)}</span>
+    ${allOverdue > 0 ? `<span class="summary-pill pill-overdue">Overdue: ${formatINR(allOverdue)}</span>` : ''}
+  `;
+
+  // Group by person
+  const groups = {};
+  items.forEach(r => {
+    if (!groups[r.person]) groups[r.person] = [];
+    groups[r.person].push(r);
+  });
+
+  const container = document.getElementById('receivablesList');
+  if (Object.keys(groups).length === 0) {
+    container.innerHTML = '<div class="no-data">No entries match your search/filter.</div>';
+    return;
+  }
+
+  let html = '';
+  Object.entries(groups).forEach(([person, rows]) => {
+    const personPending = rows.filter(r=>!r.paid).reduce((s,r)=>s+r.amount,0);
+    const personTotal   = rows.reduce((s,r)=>s+r.amount,0);
+    const groupId       = 'grp-' + person.replace(/[^a-zA-Z0-9]/g,'_');
+
+    html += `
+      <div class="person-group">
+        <div class="person-header" onclick="toggleGroup('${groupId}', this)">
+          <div class="person-name">👤 ${esc(person)}</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:.78rem;color:var(--text-dim)">${rows.length} item${rows.length!==1?'s':''}</span>
+            <span class="person-total">${formatINR(personPending)} pending</span>
+            ${personPending !== personTotal ? `<span style="font-size:.75rem;color:var(--text-dim)">(${formatINR(personTotal)} total)</span>` : ''}
+            <span class="person-chevron">▼</span>
+          </div>
+        </div>
+        <div class="person-body" id="${groupId}">`;
+
+    rows.forEach(r => {
+      const ds = getDateStatus(r.dueDate, r.paid);
+      html += `
+        <div class="recv-row${r.paid ? ' paid-row' : ''}">
+          <div class="recv-amount">${formatINR(r.amount)}</div>
+          <div class="recv-meta">
+            ${r.dueDate ? `<div style="font-size:.8rem;color:var(--text-muted)">${formatDateDisplay(r.dueDate)}</div>` : ''}
+            ${r.note ? `<div class="recv-note">${esc(r.note)}</div>` : ''}
+          </div>
+          <div>${badgeHTML(ds)}</div>
+          <div class="recv-actions">
+            ${r.paid
+              ? `<button class="btn btn-ghost btn-xs" onclick="togglePaid('${r.id}')">↩ Undo Paid</button>`
+              : `<button class="btn btn-success btn-xs" onclick="togglePaid('${r.id}')">✓ Mark Paid</button>`
+            }
+            <button class="btn btn-ghost btn-xs" onclick="openEditReceivable('${r.id}')">✏</button>
+            <button class="btn btn-danger btn-xs" onclick="confirmDeleteReceivable('${r.id}')">🗑</button>
+          </div>
+        </div>`;
+    });
+
+    html += `</div></div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function badgeHTML(ds) {
+  const map = {
+    overdue:  ['badge-overdue',  '🔴 Overdue'],
+    today:    ['badge-today',    '🟡 Due Today'],
+    upcoming: ['badge-upcoming', '🔵 Upcoming'],
+    nodate:   ['badge-nodate',   '⬜ No Due Date'],
+    paid:     ['badge-paid',     '✅ Paid'],
+    pending:  ['badge-pending',  '⏳ Pending'],
+  };
+  const [cls, label] = map[ds] || ['badge-pending','Pending'];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function toggleGroup(id, header) {
+  const body = document.getElementById(id);
+  if (!body) return;
+  body.classList.toggle('hidden');
+  header.classList.toggle('collapsed');
+}
+
+function groupByPerson(items) {
+  const g = {};
+  items.forEach(i => {
+    if (!g[i.person]) g[i.person] = [];
+    g[i.person].push(i);
+  });
+  return g;
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   RENDER — FAMILY
+───────────────────────────────────────────────────────────────────── */
+function renderFamilyMoney() {
+  const t = calculateTotals();
+  document.getElementById('familyTotalDisplay').textContent = formatINR(t.familyTotal);
+  document.getElementById('familyTableTotal').textContent   = formatINR(t.familyTotal);
+
+  let html = '';
+  if (state.family.length === 0) {
+    html = `<tr><td colspan="4" class="no-data">No family entries yet.</td></tr>`;
+  } else {
+    state.family.forEach(f => {
+      html += `
+        <tr>
+          <td><strong>${esc(f.person)}</strong></td>
+          <td style="font-weight:700;color:var(--orange)">${formatINR(f.amount)}</td>
+          <td style="color:var(--text-muted);font-size:.82rem">${esc(f.note||'')}</td>
+          <td>
+            <div class="td-actions">
+              <button class="btn btn-ghost btn-xs" onclick="openEditFamily('${f.id}')">✏ Edit</button>
+              <button class="btn btn-danger btn-xs" onclick="confirmDeleteFamily('${f.id}')">🗑 Delete</button>
+            </div>
+          </td>
+        </tr>`;
+    });
+  }
+  document.getElementById('familyTableBody').innerHTML = html;
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   RENDER — SALARY
+───────────────────────────────────────────────────────────────────── */
+function renderSalaryHistory() {
+  const t = calculateTotals();
+  document.getElementById('salaryTotalDisplay').textContent = formatINR(t.salaryTotal);
+  document.getElementById('salaryTableTotal').textContent   = formatINR(t.salaryTotal);
+
+  let html = '';
+  if (state.salary.length === 0) {
+    html = `<tr><td colspan="4" class="no-data">No salary entries yet.</td></tr>`;
+  } else {
+    state.salary.forEach(s => {
+      html += `
+        <tr>
+          <td><strong>${esc(s.month)}</strong></td>
+          <td style="font-weight:700;color:var(--accent2)">${formatINR(s.amount)}</td>
+          <td style="color:var(--text-muted);font-size:.82rem">${esc(s.note||'')}</td>
+          <td>
+            <div class="td-actions">
+              <button class="btn btn-ghost btn-xs" onclick="openEditSalary('${s.id}')">✏ Edit</button>
+              <button class="btn btn-danger btn-xs" onclick="confirmDeleteSalary('${s.id}')">🗑 Delete</button>
+            </div>
+          </td>
+        </tr>`;
+    });
+  }
+  document.getElementById('salaryTableBody').innerHTML = html;
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   RENDER ALL
+───────────────────────────────────────────────────────────────────── */
+function renderAll() {
+  renderDashboard();
+  renderReceivables();
+  renderFamilyMoney();
+  renderSalaryHistory();
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   BALANCE
+───────────────────────────────────────────────────────────────────── */
+function openEditBalance() {
+  document.getElementById('inputBalance').value = state.balance;
+  openModal('modalBalance');
+}
+
+function saveBalance() {
+  const val = parseFloat(document.getElementById('inputBalance').value);
+  if (isNaN(val) || val < 0) { showToast('Please enter a valid amount', 'error'); return; }
+  state.balance = val;
+  saveData();
+  renderAll();
+  closeModal('modalBalance');
+  showToast('Balance updated to ' + formatINR(val));
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   RECEIVABLES — CRUD
+───────────────────────────────────────────────────────────────────── */
+function openAddReceivable() {
+  document.getElementById('modalRecvTitle').textContent = '➕ Add Receivable';
+  document.getElementById('recvEditId').value    = '';
+  document.getElementById('recvPerson').value    = '';
+  document.getElementById('recvAmount').value    = '';
+  document.getElementById('recvDueDate').value   = '';
+  document.getElementById('recvNote').value      = '';
+  openModal('modalReceivable');
+}
+
+function openEditReceivable(id) {
+  const r = state.receivables.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('modalRecvTitle').textContent = '✏️ Edit Receivable';
+  document.getElementById('recvEditId').value    = r.id;
+  document.getElementById('recvPerson').value    = r.person;
+  document.getElementById('recvAmount').value    = r.amount;
+  document.getElementById('recvDueDate').value   = r.dueDate || '';
+  document.getElementById('recvNote').value      = r.note || '';
+  openModal('modalReceivable');
+}
+
+function saveReceivable() {
+  const person = document.getElementById('recvPerson').value.trim();
+  const amount = parseFloat(document.getElementById('recvAmount').value);
+  const dueDate= document.getElementById('recvDueDate').value;
+  const note   = document.getElementById('recvNote').value.trim();
+  const editId = document.getElementById('recvEditId').value;
+
+  if (!person)         { showToast('Person name is required', 'error'); return; }
+  if (isNaN(amount) || amount <= 0) { showToast('Enter a valid amount', 'error'); return; }
+
+  if (editId) {
+    const idx = state.receivables.findIndex(x => x.id === editId);
+    if (idx !== -1) {
+      state.receivables[idx] = { ...state.receivables[idx], person, amount, dueDate, note };
+    }
+    showToast('Entry updated');
+  } else {
+    state.receivables.push({ id: uid(), person, amount, dueDate, note, paid: false });
+    showToast('Entry added');
+  }
+
+  saveData();
+  renderAll();
+  closeModal('modalReceivable');
+}
+
+function addReceivable(person, amount, dueDate, note) {
+  state.receivables.push({ id: uid(), person, amount: Number(amount), dueDate: dueDate||'', note: note||'', paid: false });
+}
+
+function deleteReceivable(id) {
+  state.receivables = state.receivables.filter(r => r.id !== id);
+  saveData();
+  renderAll();
+  showToast('Entry deleted');
+}
+
+function confirmDeleteReceivable(id) {
+  const r = state.receivables.find(x => x.id === id);
+  if (!r) return;
+  showConfirm(
+    'Delete Receivable',
+    `Are you sure you want to delete this entry?`,
+    `${formatINR(r.amount)} from ${r.person}`,
+    () => deleteReceivable(id)
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   TOGGLE PAID — CORE LOGIC
+   Current Balance is NEVER modified here.
+───────────────────────────────────────────────────────────────────── */
+function togglePaid(id) {
+  const idx = state.receivables.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  const wasPaid = state.receivables[idx].paid;
+  state.receivables[idx].paid = !wasPaid;
+  saveData();
+  renderAll();
+  showToast(
+    wasPaid
+      ? `↩ Marked as Pending: ${formatINR(state.receivables[idx].amount)} from ${state.receivables[idx].person}`
+      : `✅ Marked Paid: ${formatINR(state.receivables[idx].amount)} from ${state.receivables[idx].person}`,
+    wasPaid ? '' : 'success'
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   FAMILY — CRUD
+───────────────────────────────────────────────────────────────────── */
+function openAddFamily() {
+  document.getElementById('modalFamilyTitle').textContent = '➕ Add Family Money';
+  document.getElementById('familyEditId').value    = '';
+  document.getElementById('familyPerson').value    = '';
+  document.getElementById('familyAmount').value    = '';
+  document.getElementById('familyNote').value      = '';
+  openModal('modalFamily');
+}
+
+function openEditFamily(id) {
+  const f = state.family.find(x => x.id === id);
+  if (!f) return;
+  document.getElementById('modalFamilyTitle').textContent = '✏️ Edit Family Entry';
+  document.getElementById('familyEditId').value    = f.id;
+  document.getElementById('familyPerson').value    = f.person;
+  document.getElementById('familyAmount').value    = f.amount;
+  document.getElementById('familyNote').value      = f.note || '';
+  openModal('modalFamily');
+}
+
+function saveFamily() {
+  const person = document.getElementById('familyPerson').value.trim();
+  const amount = parseFloat(document.getElementById('familyAmount').value);
+  const note   = document.getElementById('familyNote').value.trim();
+  const editId = document.getElementById('familyEditId').value;
+
+  if (!person)              { showToast('Person name is required', 'error'); return; }
+  if (isNaN(amount)||amount<=0) { showToast('Enter a valid amount', 'error'); return; }
+
+  if (editId) {
+    const idx = state.family.findIndex(x => x.id === editId);
+    if (idx !== -1) state.family[idx] = { ...state.family[idx], person, amount, note };
+    showToast('Family entry updated');
+  } else {
+    state.family.push({ id: uid(), person, amount, note });
+    showToast('Family entry added');
+  }
+
+  saveData();
+  renderAll();
+  closeModal('modalFamily');
+}
+
+function deleteFamily(id) {
+  state.family = state.family.filter(f => f.id !== id);
+  saveData();
+  renderAll();
+  showToast('Family entry deleted');
+}
+
+function confirmDeleteFamily(id) {
+  const f = state.family.find(x => x.id === id);
+  if (!f) return;
+  showConfirm(
+    'Delete Family Entry',
+    'Are you sure you want to remove this entry?',
+    `${f.person} — ${formatINR(f.amount)}`,
+    () => deleteFamily(id)
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   SALARY — CRUD
+───────────────────────────────────────────────────────────────────── */
+function openAddSalary() {
+  document.getElementById('modalSalaryTitle').textContent = '➕ Add Salary Entry';
+  document.getElementById('salaryEditId').value    = '';
+  document.getElementById('salaryMonth').value     = '';
+  document.getElementById('salaryAmount').value    = '';
+  document.getElementById('salaryNote').value      = '';
+  openModal('modalSalary');
+}
+
+function openEditSalary(id) {
+  const s = state.salary.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('modalSalaryTitle').textContent = '✏️ Edit Salary Entry';
+  document.getElementById('salaryEditId').value    = s.id;
+  document.getElementById('salaryMonth').value     = s.month;
+  document.getElementById('salaryAmount').value    = s.amount;
+  document.getElementById('salaryNote').value      = s.note || '';
+  openModal('modalSalary');
+}
+
+function saveSalary() {
+  const month  = document.getElementById('salaryMonth').value.trim();
+  const amount = parseFloat(document.getElementById('salaryAmount').value);
+  const note   = document.getElementById('salaryNote').value.trim();
+  const editId = document.getElementById('salaryEditId').value;
+
+  if (!month)               { showToast('Month/label is required', 'error'); return; }
+  if (isNaN(amount)||amount<=0) { showToast('Enter a valid amount', 'error'); return; }
+
+  if (editId) {
+    const idx = state.salary.findIndex(x => x.id === editId);
+    if (idx !== -1) state.salary[idx] = { ...state.salary[idx], month, amount, note };
+    showToast('Salary entry updated');
+  } else {
+    state.salary.push({ id: uid(), month, amount, note });
+    showToast('Salary entry added');
+  }
+
+  saveData();
+  renderAll();
+  closeModal('modalSalary');
+}
+
+function deleteSalary(id) {
+  state.salary = state.salary.filter(s => s.id !== id);
+  saveData();
+  renderAll();
+  showToast('Salary entry deleted');
+}
+
+function confirmDeleteSalary(id) {
+  const s = state.salary.find(x => x.id === id);
+  if (!s) return;
+  showConfirm(
+    'Delete Salary Entry',
+    'Are you sure you want to remove this entry?',
+    `${s.month} — ${formatINR(s.amount)}`,
+    () => deleteSalary(id)
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   RESET
+───────────────────────────────────────────────────────────────────── */
+function confirmReset() {
+  showConfirm(
+    'Reset to Original Data',
+    'This will delete all current data and restore the original values.',
+    'This action cannot be undone.',
+    doReset
+  );
+}
+
+function doReset() {
+  initDefaultData();
+  renderAll();
+  showToast('Data reset to original values');
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   EXPORT / IMPORT
+───────────────────────────────────────────────────────────────────── */
+function exportBackup() {
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const date = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `money-tracker-backup-${date}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Backup exported successfully', 'success');
+}
+
+function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (typeof parsed.balance !== 'number' || !Array.isArray(parsed.receivables)) {
+        showToast('Invalid backup file', 'error');
+        return;
+      }
+      state.balance     = parsed.balance;
+      state.family      = parsed.family      || [];
+      state.receivables = parsed.receivables || [];
+      state.salary      = parsed.salary      || [];
+      saveData();
+      renderAll();
+      showToast('Backup imported successfully', 'success');
+    } catch(err) {
+      showToast('Failed to parse backup file', 'error');
+    }
+    // Reset the file input so the same file can be re-imported
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   MODAL HELPERS
+───────────────────────────────────────────────────────────────────── */
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+let _confirmCallback = null;
+
+function showConfirm(title, text, highlight, callback) {
+  document.getElementById('confirmTitle').textContent     = '⚠️ ' + title;
+  document.getElementById('confirmText').textContent      = text;
+  document.getElementById('confirmHighlight').textContent = highlight;
+  _confirmCallback = callback;
+  openModal('modalConfirm');
+}
+
+document.getElementById('confirmOkBtn').addEventListener('click', function() {
+  closeModal('modalConfirm');
+  if (typeof _confirmCallback === 'function') _confirmCallback();
+  _confirmCallback = null;
+});
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// Close modals on Escape key
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  }
+});
+
+/* ─────────────────────────────────────────────────────────────────────
+   TABS
+───────────────────────────────────────────────────────────────────── */
+function showTab(tabId) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  const tabIndex = { 'tab-dashboard':0, 'tab-receivables':1, 'tab-family':2, 'tab-salary':3 };
+  const btns = document.querySelectorAll('.nav-tab');
+  const idx = tabIndex[tabId];
+  if (btns[idx]) btns[idx].classList.add('active');
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   TOAST
+───────────────────────────────────────────────────────────────────── */
+function showToast(message, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast' + (type ? ' toast-' + type : '');
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.animation = 'toastOut .3s ease forwards';
+    setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 300);
+  }, 3000);
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   SECURITY — ESCAPE HTML
+───────────────────────────────────────────────────────────────────── */
+function esc(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   BOOT
+───────────────────────────────────────────────────────────────────── */
+loadData();
+renderAll();
+</script>
+</body>
+</html>
