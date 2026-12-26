@@ -4,7 +4,7 @@
 
 const SUPABASE_CONFIG = {
   url: 'https://nwnpziwpfuwbgwhhoqvk.supabase.co',
-  anonKey: 'sb_publishable_X5W64EfWqhD8ys1yMtChyg_JkYDin-b'
+  anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im53bnB6aXdwZnV3Ymd3aGhvcXZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyOTAzNzUsImV4cCI6MjExMzg2NjM3NX0.dTjS7w5QFGK6fdEYDkJu6Zyl7kQ7iEDqrtEbkBBlYvQ'
 };
 
 // Default user ID for single-user mode
