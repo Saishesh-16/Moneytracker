@@ -1,5 +1,11 @@
-# Old file — not part of the deployed app
+# Old files — not part of the deployed app
 money.html
+index-local.html
+
+# Environment & Config (DO NOT COMMIT REAL CREDENTIALS)
+.env
+.env.local
+config.local.js
 
 # OS files
 .DS_Store
@@ -9,3 +15,6 @@ desktop.ini
 # Editor
 .vscode/
 *.swp
+
+# Supabase local development
+.supabase/
